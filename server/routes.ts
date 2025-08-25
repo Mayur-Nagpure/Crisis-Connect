@@ -208,28 +208,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   const httpServer = createServer(app);
 
-  // Setup WebSocket for real-time updates (basic implementation)
-  const wss = new WebSocketServer({ server: httpServer });
+  // TODO: Setup WebSocket for real-time updates (temporarily disabled due to conflict with Vite HMR)
+  // const wss = new WebSocketServer({ server: httpServer });
   
-  wss.on('connection', (ws) => {
-    console.log('Client connected to WebSocket');
-    
-    ws.on('message', (message) => {
-      try {
-        const data = JSON.parse(message.toString());
-        console.log('Received:', data);
-        
-        // Echo back for now - in production, this would handle real-time updates
-        ws.send(JSON.stringify({ type: 'ack', data }));
-      } catch (error) {
-        console.error('WebSocket message error:', error);
-      }
-    });
-    
-    ws.on('close', () => {
-      console.log('Client disconnected from WebSocket');
-    });
-  });
+  // wss.on('connection', (ws) => {
+  //   console.log('Client connected to WebSocket');
+  //   
+  //   ws.on('message', (message) => {
+  //     try {
+  //       const data = JSON.parse(message.toString());
+  //       console.log('Received:', data);
+  //       
+  //       // Echo back for now - in production, this would handle real-time updates
+  //       ws.send(JSON.stringify({ type: 'ack', data }));
+  //     } catch (error) {
+  //       console.error('WebSocket message error:', error);
+  //     }
+  //   });
+  //   
+  //   ws.on('close', () => {
+  //     console.log('Client disconnected from WebSocket');
+  //   });
+  // });
 
   return httpServer;
 }
