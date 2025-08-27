@@ -121,11 +121,16 @@ export const insertVolunteerStatusSchema = createInsertSchema(volunteerStatus).o
   updatedAt: true,
 });
 
-export const insertEmergencyRequestSchema = createInsertSchema(emergencyRequests).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
+export const insertEmergencyRequestSchema = createInsertSchema(emergencyRequests)
+  .extend({
+    latitude: z.union([z.string(), z.number()]),
+    longitude: z.union([z.string(), z.number()]),
+  })
+  .omit({
+    id: true,
+    createdAt: true,
+    updatedAt: true,
+  });
 
 export const insertEmergencyResponseSchema = createInsertSchema(emergencyResponses).omit({
   id: true,

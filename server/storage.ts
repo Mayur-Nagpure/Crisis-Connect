@@ -22,25 +22,27 @@ export interface IStorage {
   getUserByEmail(email: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
   createUser(user: InsertUser): Promise<User>;
-  
+
+  updateUserRole(userId: string, role: string): Promise<void>;
+
   // Volunteer operations
   getVolunteerStatus(userId: string): Promise<VolunteerStatus | undefined>;
   upsertVolunteerStatus(status: InsertVolunteerStatus): Promise<VolunteerStatus>;
   getActiveVolunteers(): Promise<(VolunteerStatus & { user: User })[]>;
   getVolunteersNearLocation(lat: number, lng: number, radiusKm: number): Promise<(VolunteerStatus & { user: User })[]>;
-  
+
   // Emergency request operations
   createEmergencyRequest(request: InsertEmergencyRequest): Promise<EmergencyRequest>;
   getEmergencyRequest(id: string): Promise<EmergencyRequest | undefined>;
   getActiveEmergencyRequests(): Promise<EmergencyRequest[]>;
   getEmergencyRequestsNearVolunteer(volunteerId: string, radiusKm: number): Promise<EmergencyRequest[]>;
   updateEmergencyRequestStatus(id: string, status: 'active' | 'responded' | 'resolved' | 'cancelled'): Promise<void>;
-  
+
   // Emergency response operations
   createEmergencyResponse(response: InsertEmergencyResponse): Promise<EmergencyResponse>;
   getEmergencyResponsesByRequest(requestId: string): Promise<(EmergencyResponse & { volunteer: User })[]>;
   getEmergencyResponsesByVolunteer(volunteerId: string): Promise<(EmergencyResponse & { request: EmergencyRequest })[]>;
-  
+
   // Statistics
   getStats(): Promise<{
     activeVolunteers: number;
@@ -55,6 +57,15 @@ export class DatabaseStorage implements IStorage {
     const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
   }
+
+  async updateUserRole(userId: string, role: string): Promise<void> {
+  await db
+    .update(users)
+    .set({ role })
+    .where(eq(users.id, userId));
+}
+
+
 
   async getUserByEmail(email: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.email, email));
@@ -116,7 +127,7 @@ export class DatabaseStorage implements IStorage {
       .from(volunteerStatus)
       .innerJoin(users, eq(volunteerStatus.userId, users.id))
       .where(eq(volunteerStatus.isActive, true));
-    
+
     return results.map(result => ({
       ...result.volunteer_status,
       user: result.users,
@@ -135,7 +146,7 @@ export class DatabaseStorage implements IStorage {
           sql`(6371 * acos(cos(radians(${lat})) * cos(radians(CAST(${volunteerStatus.currentLat} AS FLOAT))) * cos(radians(CAST(${volunteerStatus.currentLng} AS FLOAT)) - radians(${lng})) + sin(radians(${lat})) * sin(radians(CAST(${volunteerStatus.currentLat} AS FLOAT))))) <= ${radiusKm}`
         )
       );
-    
+
     return results.map(result => ({
       ...result.volunteer_status,
       user: result.users,
@@ -209,7 +220,7 @@ export class DatabaseStorage implements IStorage {
       .from(emergencyResponses)
       .innerJoin(users, eq(emergencyResponses.volunteerId, users.id))
       .where(eq(emergencyResponses.requestId, requestId));
-    
+
     return results.map(result => ({
       ...result.emergency_responses,
       volunteer: result.users,
@@ -223,7 +234,7 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(emergencyRequests, eq(emergencyResponses.requestId, emergencyRequests.id))
       .where(eq(emergencyResponses.volunteerId, volunteerId))
       .orderBy(desc(emergencyResponses.createdAt));
-    
+
     return results.map(result => ({
       ...result.emergency_responses,
       request: result.emergency_requests,

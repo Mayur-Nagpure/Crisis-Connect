@@ -3,9 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import Header from "@/components/header";
 import LiveMap from "@/components/live-map";
 import EmergencyModal from "@/components/emergency-modal";
-import UserSignupModal from "@/components/user-signup-modal";
+// import UserSignupModal from "@/components/user-signup-modal";
 import VolunteerSignupModal from "@/components/volunteer-signup-modal";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
   DialogContent,
@@ -14,8 +15,82 @@ import {
 } from "@/components/ui/dialog";
 
 export default function Home() {
+  const { toast } = useToast();
+
+  useEffect(() => {
+  async function registerUserRole() {
+    const volunteerDataJSON = sessionStorage.getItem('volunteerSignupData');
+    const userDataJSON = sessionStorage.getItem('userSignupData');
+
+    try {
+      if (volunteerDataJSON) {
+        // Volunteer signup flow
+        const data = JSON.parse(volunteerDataJSON);
+        
+        // 1. Set role to volunteer
+        const roleResponse = await fetch('/api/user/setRole', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ role: 'volunteer' }),
+        });
+        if (!roleResponse.ok) {
+          const error = await roleResponse.json();
+          throw new Error(error.message || 'Failed to set volunteer role');
+        }
+
+        // 2. Register volunteer status with location
+        const statusResponse = await fetch('/api/volunteer/status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            currentLat: data.latitude,
+            currentLng: data.longitude,
+            available: data.isAvailable,
+          }),
+        });
+        if (!statusResponse.ok) {
+          const error = await statusResponse.json();
+          throw new Error(error.message || 'Failed to register volunteer status');
+        }
+
+        sessionStorage.removeItem('volunteerSignupData');
+      } 
+      // else if (userDataJSON) {
+      //   // Normal user signup flow
+      //   const userData = JSON.parse(userDataJSON);
+
+      //   // Set role to 'user'
+      //   const roleResponse = await fetch('/api/user/setRole', {
+      //     method: 'POST',
+      //     headers: { 'Content-Type': 'application/json' },
+      //     credentials: 'include',
+      //     body: JSON.stringify({ role: 'user' }),
+      //   });
+      //   if (!roleResponse.ok) {
+      //     const error = await roleResponse.json();
+      //     throw new Error(error.message || 'Failed to set user role');
+      //   }
+
+      //   sessionStorage.removeItem('userSignupData');
+      // }
+    } catch (err) {
+      toast({
+        title: 'Error',
+        description: err.message || 'Something went wrong during registration',
+        variant: 'destructive',
+      });
+    }
+  }
+
+  registerUserRole();
+}, []);
+
+
+
   const [isEmergencyModalOpen, setIsEmergencyModalOpen] = useState(false);
-  const [isUserSignupOpen, setIsUserSignupOpen] = useState(false);
+  // const [isUserSignupOpen, setIsUserSignupOpen] = useState(false);
   const [isVolunteerSignupOpen, setIsVolunteerSignupOpen] = useState(false);
   const [isConfirmationOpen, setIsConfirmationOpen] = useState(false);
   const [requestId, setRequestId] = useState<string>("");
@@ -23,7 +98,7 @@ export default function Home() {
   // Fetch stats for display
   const { data: stats } = useQuery({
     queryKey: ["/api/stats"],
-    refetchInterval: 30000, // Refresh every 30 seconds
+    refetchInterval: 5000, // Refresh every 30 seconds
   });
 
   // Load Leaflet CSS and JS
@@ -102,12 +177,12 @@ export default function Home() {
               </div>
               <div className="text-gray-600">Active Volunteers</div>
             </div>
-            <div className="text-center">
+            {/* <div className="text-center">
               <div className="text-4xl font-bold text-success mb-2" data-testid="stat-resolved-requests">
                 {(stats as any)?.resolvedRequests || 0}
               </div>
               <div className="text-gray-600">People Helped</div>
-            </div>
+            </div> */}
             <div className="text-center">
               <div className="text-4xl font-bold text-warning mb-2" data-testid="stat-avg-response-time">
                 {(stats as any)?.avgResponseTime || 0}
@@ -134,10 +209,10 @@ export default function Home() {
             <h2 className="text-3xl font-bold text-charcoal mb-4">Join Our Community</h2>
             <p className="text-gray-600 text-lg">Choose your role and help build a stronger, more connected community.</p>
           </div>
-
-          <div className="grid md:grid-cols-2 gap-8">
+ 
+          {/* <div className="grid md:grid-cols-2 gap-8"> */}
             {/* User Registration Card */}
-            <div className="bg-gradient-to-br from-red-50 to-pink-50 rounded-2xl p-8 border border-red-100 hover:shadow-lg transition-shadow">
+             {/*<div className="bg-gradient-to-br from-red-50 to-pink-50 rounded-2xl p-8 border border-red-100 hover:shadow-lg transition-shadow">
               <div className="text-center">
                 <div className="w-16 h-16 bg-emergency rounded-full flex items-center justify-center mx-auto mb-6">
                   <i className="fas fa-user-friends text-white text-2xl"></i>
@@ -155,7 +230,7 @@ export default function Home() {
                   Sign Up for Help
                 </Button>
               </div>
-            </div>
+            </div> */}
 
             {/* Volunteer Registration Card */}
             <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-8 border border-blue-100 hover:shadow-lg transition-shadow">
@@ -178,7 +253,7 @@ export default function Home() {
               </div>
             </div>
           </div>
-        </div>
+        
       </section>
 
       {/* How It Works */}
@@ -233,7 +308,7 @@ export default function Home() {
                 <h3 className="text-xl font-bold text-white">CrisisConnect</h3>
               </div>
               <p className="text-gray-400 mb-4 max-w-md">
-                Connecting communities in times of crisis. Fast, reliable emergency response 
+                Connecting communities in times of crisis. Fast, reliable emergency response
                 powered by local volunteers and advanced technology.
               </p>
               <div className="flex space-x-4">
@@ -291,19 +366,19 @@ export default function Home() {
       </footer>
 
       {/* Modals */}
-      <EmergencyModal 
-        isOpen={isEmergencyModalOpen} 
+      <EmergencyModal
+        isOpen={isEmergencyModalOpen}
         onClose={() => setIsEmergencyModalOpen(false)}
         onSuccess={handleEmergencySuccess}
       />
 
-      <UserSignupModal 
-        isOpen={isUserSignupOpen} 
+      {/* <UserSignupModal
+        isOpen={isUserSignupOpen}
         onClose={() => setIsUserSignupOpen(false)}
-      />
+      /> */}
 
-      <VolunteerSignupModal 
-        isOpen={isVolunteerSignupOpen} 
+      <VolunteerSignupModal
+        isOpen={isVolunteerSignupOpen}
         onClose={() => setIsVolunteerSignupOpen(false)}
       />
 
@@ -319,7 +394,7 @@ export default function Home() {
                 Help is Coming!
               </DialogTitle>
               <p className="text-gray-600 mb-4">
-                Your emergency request has been sent to nearby volunteers. 
+                Your emergency request has been sent to nearby volunteers.
                 Someone will reach you soon. Please stay calm and be patient.
               </p>
               <p className="text-sm text-gray-500 mb-6">

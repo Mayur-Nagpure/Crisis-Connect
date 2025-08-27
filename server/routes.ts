@@ -21,6 +21,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Example: Express route to set user role
+  app.post('/api/user/setRole', isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user;
+      const { role } = req.body;
+
+      if (!['volunteer', 'user'].includes(role)) {
+        return res.status(400).json({ message: 'Invalid role' });
+      }
+
+      await storage.updateUserRole(user.id, role);
+
+      res.json({ message: `Role updated to ${role}` });
+    } catch (error) {
+      console.error('Error updating user role:', error);
+      res.status(500).json({ message: 'Failed to update role' });
+    }
+  });
+
+
+
+
   // Stats endpoint (public)
   app.get('/api/stats', async (req, res) => {
     try {
@@ -40,13 +62,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       const validatedData = requestSchema.parse(req.body);
-      
+
       const request = await storage.createEmergencyRequest(validatedData);
-      
-      res.json({ 
-        success: true, 
+
+      res.json({
+        success: true,
         requestId: request.id,
-        message: "Emergency request submitted successfully" 
+        message: "Emergency request submitted successfully"
       });
     } catch (error) {
       console.error("Error creating emergency request:", error);
@@ -77,7 +99,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const radiusKm = parseInt(req.query.radius as string) || 10; // Default 10km radius
       const requests = await storage.getEmergencyRequestsNearVolunteer(user.id, radiusKm);
-      
+
       res.json(requests);
     } catch (error) {
       console.error("Error fetching nearby requests:", error);
@@ -179,7 +201,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const user = req.user;
       const { phone, role } = req.body;
-      
+
       const phoneRegex = /^(\+91[\-\s]?)?[0]?(91)?[789]\d{9}$/;
       if (phone && !phoneRegex.test(phone)) {
         return res.status(400).json({ message: "Invalid Indian phone number" });
@@ -210,7 +232,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // TODO: Setup WebSocket for real-time updates (temporarily disabled due to conflict with Vite HMR)
   // const wss = new WebSocketServer({ server: httpServer });
-  
+
   // wss.on('connection', (ws) => {
   //   console.log('Client connected to WebSocket');
   //   

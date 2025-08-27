@@ -84,6 +84,7 @@ export default function EmergencyModal({ isOpen, onClose, onSuccess }: Emergency
     setIsUsingLocation(true);
     navigator.geolocation.getCurrentPosition(
       (position) => {
+        console.log('Captured:', position.coords.latitude, position.coords.longitude);
         setFormData(prev => ({
           ...prev,
           latitude: position.coords.latitude,
@@ -209,7 +210,7 @@ export default function EmergencyModal({ isOpen, onClose, onSuccess }: Emergency
                   </>
                 )}
               </Button>
-              <Button
+              {/* <Button
                 type="button"
                 variant="outline"
                 className="flex-1 text-sm"
@@ -217,15 +218,16 @@ export default function EmergencyModal({ isOpen, onClose, onSuccess }: Emergency
               >
                 <i className="fas fa-map-marker-alt mr-1"></i>
                 Set Manual
-              </Button>
+              </Button> */}
             </div>
             <Input
-              type="text"
-              placeholder="Enter your location"
-              value={formData.location || ''}
-              onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))}
-              data-testid="input-location"
-            />
+  type="text"
+  placeholder="Automatically captured coordinates (do not enter manually)"
+  value={formData.location || ''}
+  readOnly
+  data-testid="input-location"
+/>
+
           </div>
 
           <div>

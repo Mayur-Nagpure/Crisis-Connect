@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import type { EmergencyRequest, VolunteerStatus } from "@shared/schema";
+import LiveMap from "@/components/live-map";
 
 export default function VolunteerDashboard() {
   const { user } = useAuth();
@@ -66,6 +67,28 @@ export default function VolunteerDashboard() {
     },
   });
 
+  // Load Leaflet CSS and JS
+  useEffect(() => {
+    // Load Leaflet CSS
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';
+    document.head.appendChild(link);
+
+    // Load Leaflet JS
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
+    script.onload = () => {
+      console.log('Leaflet loaded successfully');
+    };
+    document.body.appendChild(script);
+
+    return () => {
+      document.head.removeChild(link);
+      document.body.removeChild(script);
+    };
+  }, []);
+
   // Initialize volunteer status from database
   useEffect(() => {
     if (volunteerStatus) {
@@ -81,6 +104,7 @@ export default function VolunteerDashboard() {
       // Get current location when going online
       navigator.geolocation.getCurrentPosition(
         (position) => {
+          console.log('Captured:', position.coords.latitude, position.coords.longitude);
           statusMutation.mutate({
             isActive: newStatus,
             currentLat: position.coords.latitude,
@@ -271,9 +295,25 @@ export default function VolunteerDashboard() {
                 )}
               </CardContent>
             </Card>
+            
           </div>
         </div>
       </div>
+      {/* MAP SECTION */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-xl font-semibold text-charcoal">
+                Emergency Requests Map
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {/* Pass nearbyRequests (or emergencyRequests) to your map */}
+              <LiveMap emergencyRequests={nearbyRequests} />
+              {/* If you want to also show volunteers, pass volunteers={volunteers} */}
+            </CardContent>
+          </Card>
     </div>
+
+    
   );
 }

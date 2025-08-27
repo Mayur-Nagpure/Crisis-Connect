@@ -11,5 +11,19 @@ if (!process.env.DATABASE_URL) {
   );
 }
 
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-export const db = drizzle({ client: pool, schema });
+// Configure pg Pool with SSL and connection options to avoid ECONNRESET
+export const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: {
+    rejectUnauthorized: false,
+  },
+  max: 10,
+  idleTimeoutMillis: 3000,
+  // keepAlive: true,  // Uncomment if supported
+});
+
+// Export drizzle ORM client instance with the pool and schema
+export const db = drizzle({
+  client: pool,
+  schema,
+});

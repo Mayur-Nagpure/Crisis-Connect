@@ -47,6 +47,7 @@ export default function VolunteerSignupModal({ isOpen, onClose }: VolunteerSignu
     setIsUsingLocation(true);
     navigator.geolocation.getCurrentPosition(
       (position) => {
+        console.log('Captured:', position.coords.latitude, position.coords.longitude); 
         setFormData(prev => ({
           ...prev,
           latitude: position.coords.latitude,
@@ -74,7 +75,7 @@ export default function VolunteerSignupModal({ isOpen, onClose }: VolunteerSignu
     if (!validateIndianPhone(formData.phone)) {
       toast({
         title: "Invalid Phone Number",
-        description: "Please enter a valid Indian phone number",
+        description: "Please enter a valid phone number",
         variant: "destructive",
       });
       return;
