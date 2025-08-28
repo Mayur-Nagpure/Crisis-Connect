@@ -20,7 +20,6 @@ CrisisConnect is a highly responsive web application that connects people in cri
 - Shadcn UI components
 - LeafletJS for mapping
 - React Query for state management
-- Wouter for routing
 
 ### Backend
 - Express.js with TypeScript
